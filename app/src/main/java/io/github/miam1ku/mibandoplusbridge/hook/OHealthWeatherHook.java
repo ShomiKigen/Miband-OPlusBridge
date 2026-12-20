@@ -13,7 +13,9 @@ import android.os.HandlerThread;
 import android.os.SystemClock;
 import io.github.miam1ku.mibandoplusbridge.hook.xposed.XposedHelpers;
 import io.github.miam1ku.mibandoplusbridge.HostIdentity;
+import io.github.miam1ku.mibandoplusbridge.integration.AirQualityClient;
 import io.github.miam1ku.mibandoplusbridge.integration.OpenMeteoAirQuality;
+import io.github.miam1ku.mibandoplusbridge.integration.WaqiAirQuality;
 import io.github.miam1ku.mibandoplusbridge.integration.WeatherSnapshotProvider;
 import java.lang.reflect.Proxy;
 import java.util.List;
@@ -24,8 +26,8 @@ import org.json.JSONObject;
 /** Calls OHealth's own weather source; forwards only validated forecast fields to the bridge. */
 public final class OHealthWeatherHook {
     private static final String HOST = "com.heytap.health";
-    private static final OpenMeteoAirQuality AIR_QUALITY =
-            new OpenMeteoAirQuality(OpenMeteoAirQuality::download, SystemClock::elapsedRealtime);
+    private static final AirQualityClient AIR_QUALITY =
+            new AirQualityClient(AirQualityClient::download, SystemClock::elapsedRealtime);
 
     private OHealthWeatherHook() {}
 
@@ -67,7 +69,8 @@ public final class OHealthWeatherHook {
                     if (id == null || id.isBlank()) return;
                     active.set(id);
                     String requestId = id;
-                    boolean airQualityLookup = request.getBoolean("airQualityLookup", false);
+                    boolean openMeteo = request.getBoolean("airQualityLookup", false);
+                    String waqiToken = request.getString("waqiToken");
                     if (context.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
                             != android.content.pm.PackageManager.PERMISSION_GRANTED
                             && context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
@@ -98,8 +101,8 @@ public final class OHealthWeatherHook {
                                         if (!requestId.equals(active.get())) return;
                                         try {
                                             JSONObject snapshot = extract(response);
-                                            if (airQualityLookup && !snapshot.has("aqi")) {
-                                                addAirQuality(snapshot, fix);
+                                            if (!snapshot.has("aqi") && (openMeteo || waqiToken != null)) {
+                                                addAirQuality(snapshot, fix, waqiToken, openMeteo);
                                             }
                                             Bundle payload = new Bundle();
                                             payload.putString("requestId", requestId);
@@ -139,17 +142,24 @@ public final class OHealthWeatherHook {
     }
 
     /**
-     * OHealth's weather has no air quality outside mainland China. Open-Meteo's answer goes in
-     * with its source named; with no answer the band shows 0 marked "暂无".
+     * OHealth's weather has no air quality outside mainland China. Next come a nearby WAQI
+     * station (only with the user's token), then Open-Meteo's model (only when switched on).
+     * The answer goes in with its source named; with none the band shows 0 marked "暂无".
      */
-    private static void addAirQuality(JSONObject snapshot, Location fix) throws org.json.JSONException {
-        Integer aqi = AIR_QUALITY.lookup(fix.getLatitude(), fix.getLongitude());
-        if (aqi == null) {
+    private static void addAirQuality(JSONObject snapshot, Location fix, String waqiToken, boolean openMeteo)
+            throws org.json.JSONException {
+        double latitude = fix.getLatitude();
+        double longitude = fix.getLongitude();
+        AirQualityClient.Reading reading = waqiToken == null ? null
+                : WaqiAirQuality.lookup(AIR_QUALITY, latitude, longitude, waqiToken, System::currentTimeMillis);
+        if (reading == null && openMeteo) reading = OpenMeteoAirQuality.lookup(AIR_QUALITY, latitude, longitude);
+        if (reading == null) {
             HookRuntime.log("OHEALTH_WEATHER_AQI_UNAVAILABLE");
             return;
         }
-        snapshot.put("aqi", aqi).put("aqiSource", OpenMeteoAirQuality.SOURCE);
-        HookRuntime.log("OHEALTH_WEATHER_AQI source=" + OpenMeteoAirQuality.SOURCE);
+        snapshot.put("aqi", reading.index()).put("aqiSource", reading.source());
+        if (reading.credit() != null) snapshot.put("aqiCredit", reading.credit());
+        HookRuntime.log("OHEALTH_WEATHER_AQI source=" + reading.source());
     }
 
     private static boolean usable(Location location) {

@@ -13,7 +13,9 @@ import android.widget.TextView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.miam1ku.mibandoplusbridge.ui.BridgeScreen;
 import io.github.miam1ku.mibandoplusbridge.ui.Copy;
+import io.github.miam1ku.mibandoplusbridge.integration.AirQualityClient;
 import io.github.miam1ku.mibandoplusbridge.integration.OpenMeteoAirQuality;
+import io.github.miam1ku.mibandoplusbridge.integration.WaqiAirQuality;
 import io.github.miam1ku.mibandoplusbridge.integration.WeatherSnapshotProvider;
 import io.github.miam1ku.mibandoplusbridge.protocol.BandWeatherEncoder;
 import io.github.miam1ku.mibandoplusbridge.service.BandLiveService;
@@ -32,6 +34,8 @@ public final class WeatherActivity extends AppCompatActivity {
     private TextView delivery;
     private TextView association;
     private TextView airQualityHint;
+    private TextView waqiState;
+    private Button waqiClear;
     private boolean airQualityWriting;
     private Button send;
     private Button review;
@@ -51,16 +55,27 @@ public final class WeatherActivity extends AppCompatActivity {
         screen.filled(source, "获取当前位置天气", this::requestWeather);
         screen.textButton(source, "打开 OHealth", this::openHealth);
         LinearLayout air = screen.section("空气质量");
+        screen.caption(air, "OPPO 健康的天气没有中国大陆以外城市的空气质量。缺这一项时依次尝试：附近的 WAQI 监测站"
+                + "（填了 token 才用）→ Open-Meteo（打开开关才用）→ 都没有时手环显示 0（暂无）。"
+                + "两者都只收到约 10 公里精度的位置。");
+        waqiState = screen.bodyText(air, "");
+        screen.outlined(air, "填写 WAQI token", this::editWaqiToken);
+        waqiClear = screen.textButton(air, "清除 WAQI token", this::clearWaqiToken);
+        screen.caption(air, "token 在 aqicn.org 免费申请，需要邮箱。它和你的 WAQI 账号绑定，"
+                + "WAQI 能把每次查询的大致位置和这个账号对应起来。");
+        screen.textButton(air, "申请 WAQI token", () -> openLink(WaqiAirQuality.TOKEN_PAGE));
         var lookup = screen.switchRow(air, "用 Open-Meteo 补空气质量",
-                "OPPO 健康的天气没有中国大陆以外城市的空气质量。打开后，缺这一项时由 OPPO 健康把约 10 公里精度的位置发给 "
-                        + "Open-Meteo 查询美国标准 AQI；查不到时手环显示 0（暂无）。");
+                "没有 WAQI token、附近没有监测站或站点数据过期时，用 Open-Meteo 的模式预报（美国标准 AQI），匿名、不用注册。");
         lookup.setChecked(WeatherSnapshotProvider.airQualityLookup(this));
         lookup.setOnCheckedChangeListener((button, checked) -> {
             if (!airQualityWriting) applyAirQualityLookup(button, checked);
         });
         airQualityHint = screen.caption(air, "");
-        screen.caption(air, "空气质量数据由 Open-Meteo.com 提供（CC BY 4.0），基于哥白尼大气监测服务（CAMS）的预报。");
-        screen.textButton(air, "Open-Meteo.com", this::openOpenMeteo);
+        screen.caption(air, "监测站数据：World Air Quality Index Project（aqicn.org）及各地环境监测机构。"
+                + "模式数据：Open-Meteo.com（CC BY 4.0），基于哥白尼大气监测服务（CAMS）的预报。");
+        screen.textButton(air, "aqicn.org", () -> openLink("https://aqicn.org/"));
+        screen.textButton(air, "Open-Meteo.com", () -> openLink("https://open-meteo.com/"));
+        refreshWaqiState();
         LinearLayout band = screen.section("手环");
         delivery = screen.bodyText(band, "发送后，在手环上看一眼城市、温度和预报。");
         send = screen.filled(band, "发送到手环", this::sendWeather);
@@ -104,11 +119,67 @@ public final class WeatherActivity extends AppCompatActivity {
             return;
         }
         airQualityHint.setText(enabled ? "已打开。点「获取当前位置天气」后，缺空气质量的城市会向 Open-Meteo 查询。"
-                : "已关闭。缺空气质量时手环显示 0（暂无）。");
+                : "已关闭。");
     }
 
-    private void openOpenMeteo() {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://open-meteo.com/"))); }
+    private void refreshWaqiState() {
+        String token = WeatherSnapshotProvider.waqiToken(this);
+        waqiState.setText(token == null ? "WAQI 监测站：未填写 token，不使用。"
+                : "WAQI 监测站：已填写 token（尾号 " + token.substring(Math.max(0, token.length() - 4))
+                        + "），优先使用附近监测站的实测值。");
+        waqiClear.setVisibility(token == null ? android.view.View.GONE : android.view.View.VISIBLE);
+    }
+
+    private void editWaqiToken() {
+        var input = new android.widget.EditText(this);
+        input.setSingleLine(true);
+        input.setHint("WAQI token");
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        int pad = BridgeScreen.dp(this, 20);
+        var frame = new android.widget.FrameLayout(this);
+        frame.setPadding(pad, 0, pad, 0);
+        frame.addView(input);
+        new MaterialAlertDialogBuilder(this).setTitle("填写 WAQI token")
+                .setMessage("保存前会用这个 token 向 WAQI 查一次它的示例城市（上海），不带你的位置。")
+                .setView(frame)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("保存", (dialog, which) -> saveWaqiToken(input.getText().toString().trim()))
+                .show();
+    }
+
+    private void saveWaqiToken(String token) {
+        if (!WaqiAirQuality.acceptableToken(token)) {
+            airQualityHint.setText("token 只能包含字母、数字和 . _ -，没有保存。");
+            return;
+        }
+        if (worker.isShutdown()) return;
+        airQualityHint.setText("正在向 WAQI 确认 token…");
+        worker.execute(() -> {
+            WaqiAirQuality.TokenCheck check = WaqiAirQuality.check(token, AirQualityClient::download);
+            boolean saved = check != WaqiAirQuality.TokenCheck.REJECTED
+                    && WeatherSnapshotProvider.setWaqiToken(this, token);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                airQualityHint.setText(switch (check) {
+                    case REJECTED -> "WAQI 说这个 token 无效，没有保存。";
+                    case ACCEPTED -> saved ? "token 已保存。点「获取当前位置天气」后生效。" : "token 保存中断，再保存一次即可。";
+                    case UNKNOWN -> saved ? "暂时连不上 WAQI，token 先保存了。手环一直没有监测站数据的话，检查一下 token。"
+                            : "token 保存中断，再保存一次即可。";
+                });
+                refreshWaqiState();
+            });
+        });
+    }
+
+    private void clearWaqiToken() {
+        airQualityHint.setText(WeatherSnapshotProvider.setWaqiToken(this, null)
+                ? "WAQI token 已清除。" : "清除中断，再点一次即可。");
+        refreshWaqiState();
+    }
+
+    private void openLink(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
         catch (RuntimeException unavailable) { airQualityHint.setText("没有可以打开网页的应用。"); }
     }
 
@@ -174,13 +245,20 @@ public final class WeatherActivity extends AppCompatActivity {
 
     private String airQualityText(Bundle response, BandWeatherEncoder.Sample sample) {
         if (sample.aqi() == null) {
+            boolean looked = WeatherSnapshotProvider.airQualityLookup(this)
+                    || WeatherSnapshotProvider.waqiToken(this) != null;
             return "空气质量：暂无，手环显示 0（暂无）"
-                    + (WeatherSnapshotProvider.airQualityLookup(this) ? "" : "。打开下方「用 Open-Meteo 补空气质量」可以补上");
+                    + (looked ? "" : "。在下方「空气质量」里填 WAQI token 或打开 Open-Meteo 可以补上");
         }
         String source = "OPPO 健康";
         try {
             var raw = new org.json.JSONObject(response.getString("snapshot", ""));
-            if (OpenMeteoAirQuality.SOURCE.equals(raw.optString("aqiSource"))) source = "Open-Meteo.com";
+            String named = raw.optString("aqiSource", "");
+            if (OpenMeteoAirQuality.SOURCE.equals(named)) source = "Open-Meteo.com 模式预报";
+            else if (WaqiAirQuality.SOURCE.equals(named)) {
+                String credit = raw.optString("aqiCredit", "");
+                source = "WAQI 监测站" + (credit.isEmpty() ? "" : "，数据：" + credit);
+            }
         } catch (Exception ignored) {
             // The sample above already parsed; a missing source name only changes the label.
         }

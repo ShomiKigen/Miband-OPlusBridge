@@ -23,6 +23,7 @@ public final class WeatherSnapshotProvider extends ContentProvider {
     private static final long WINDOW_MS = 90_000;
     private static final String AIR_PREFS = "weather-air-quality";
     private static final String AIR_KEY = "openMeteo";
+    private static final String WAQI_KEY = "waqiToken";
 
     @Override public boolean onCreate() { return true; }
 
@@ -37,6 +38,23 @@ public final class WeatherSnapshotProvider extends ContentProvider {
     public static boolean setAirQualityLookup(android.content.Context context, boolean enabled) {
         return io.github.miam1ku.mibandoplusbridge.data.LocalPrefs.open(context, AIR_PREFS).edit()
                 .putBoolean(AIR_KEY, enabled).commit();
+    }
+
+    /**
+     * The user's own WAQI token, or null. It stays in the app's no_backup storage and goes to
+     * OHealth only with a pending weather request. Bridge process only.
+     */
+    public static String waqiToken(android.content.Context context) {
+        String token = io.github.miam1ku.mibandoplusbridge.data.LocalPrefs.open(context, AIR_PREFS).getString(WAQI_KEY, "");
+        return WaqiAirQuality.acceptableToken(token) ? token : null;
+    }
+
+    /** Null or blank removes the token. */
+    public static boolean setWaqiToken(android.content.Context context, String token) {
+        var edit = io.github.miam1ku.mibandoplusbridge.data.LocalPrefs.open(context, AIR_PREFS).edit();
+        if (token == null || token.isBlank()) return edit.remove(WAQI_KEY).commit();
+        if (!WaqiAirQuality.acceptableToken(token)) return false;
+        return edit.putString(WAQI_KEY, token).commit();
     }
 
     @Override public synchronized Bundle call(String method, String arg, Bundle extras) {
@@ -78,6 +96,8 @@ public final class WeatherSnapshotProvider extends ContentProvider {
                     if (pending) {
                         response.putString("requestId", prefs.getString("request", ""));
                         response.putBoolean("airQualityLookup", airQualityLookup(getContext()));
+                        String waqi = waqiToken(getContext());
+                        if (waqi != null) response.putString("waqiToken", waqi);
                     }
                     yield response;
                 }
@@ -165,9 +185,17 @@ public final class WeatherSnapshotProvider extends ContentProvider {
         if (value.has("aqi") && (value.getInt("aqi") < 0 || value.getInt("aqi") > 500)) {
             throw new IllegalArgumentException("WEATHER_AQI_INVALID");
         }
+        String aqiSource = value.optString("aqiSource", "");
         if (value.has("aqiSource") && (!value.has("aqi")
-                || !OpenMeteoAirQuality.SOURCE.equals(value.getString("aqiSource")))) {
+                || !(OpenMeteoAirQuality.SOURCE.equals(aqiSource) || WaqiAirQuality.SOURCE.equals(aqiSource)))) {
             throw new IllegalArgumentException("WEATHER_AQI_SOURCE_INVALID");
+        }
+        if (value.has("aqiCredit")) {
+            String credit = value.getString("aqiCredit");
+            if (!WaqiAirQuality.SOURCE.equals(aqiSource) || credit.isBlank()
+                    || credit.length() > WaqiAirQuality.MAX_CREDIT || credit.matches("(?s).*\\p{Cntrl}.*")) {
+                throw new IllegalArgumentException("WEATHER_AQI_CREDIT_INVALID");
+            }
         }
         if (!Double.isFinite(temp) || temp < -130 || temp > 140) {
             throw new IllegalArgumentException("WEATHER_TEMPERATURE_INVALID");
