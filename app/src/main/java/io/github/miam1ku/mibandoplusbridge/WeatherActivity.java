@@ -13,6 +13,7 @@ import android.widget.TextView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.miam1ku.mibandoplusbridge.ui.BridgeScreen;
 import io.github.miam1ku.mibandoplusbridge.ui.Copy;
+import io.github.miam1ku.mibandoplusbridge.integration.OpenMeteoAirQuality;
 import io.github.miam1ku.mibandoplusbridge.integration.WeatherSnapshotProvider;
 import io.github.miam1ku.mibandoplusbridge.protocol.BandWeatherEncoder;
 import io.github.miam1ku.mibandoplusbridge.service.BandLiveService;
@@ -30,6 +31,8 @@ public final class WeatherActivity extends AppCompatActivity {
     private TextView status;
     private TextView delivery;
     private TextView association;
+    private TextView airQualityHint;
+    private boolean airQualityWriting;
     private Button send;
     private Button review;
     private Button clearReview;
@@ -47,6 +50,17 @@ public final class WeatherActivity extends AppCompatActivity {
         screen.caption(source, "使用 OHealth 已有的天气和定位，天气和地点有效后即可发送到手环。");
         screen.filled(source, "获取当前位置天气", this::requestWeather);
         screen.textButton(source, "打开 OHealth", this::openHealth);
+        LinearLayout air = screen.section("空气质量");
+        var lookup = screen.switchRow(air, "用 Open-Meteo 补空气质量",
+                "OPPO 健康的天气没有中国大陆以外城市的空气质量。打开后，缺这一项时由 OPPO 健康把约 10 公里精度的位置发给 "
+                        + "Open-Meteo 查询美国标准 AQI；查不到时手环显示 0（暂无）。");
+        lookup.setChecked(WeatherSnapshotProvider.airQualityLookup(this));
+        lookup.setOnCheckedChangeListener((button, checked) -> {
+            if (!airQualityWriting) applyAirQualityLookup(button, checked);
+        });
+        airQualityHint = screen.caption(air, "");
+        screen.caption(air, "空气质量数据由 Open-Meteo.com 提供（CC BY 4.0），基于哥白尼大气监测服务（CAMS）的预报。");
+        screen.textButton(air, "Open-Meteo.com", this::openOpenMeteo);
         LinearLayout band = screen.section("手环");
         delivery = screen.bodyText(band, "发送后，在手环上看一眼城市、温度和预报。");
         send = screen.filled(band, "发送到手环", this::sendWeather);
@@ -81,6 +95,23 @@ public final class WeatherActivity extends AppCompatActivity {
         });
     }
 
+    private void applyAirQualityLookup(android.widget.CompoundButton toggle, boolean enabled) {
+        if (!WeatherSnapshotProvider.setAirQualityLookup(this, enabled)) {
+            airQualityWriting = true;
+            toggle.setChecked(!enabled);
+            airQualityWriting = false;
+            airQualityHint.setText("开关状态保存中断，再拨一次即可。");
+            return;
+        }
+        airQualityHint.setText(enabled ? "已打开。点「获取当前位置天气」后，缺空气质量的城市会向 Open-Meteo 查询。"
+                : "已关闭。缺空气质量时手环显示 0（暂无）。");
+    }
+
+    private void openOpenMeteo() {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://open-meteo.com/"))); }
+        catch (RuntimeException unavailable) { airQualityHint.setText("没有可以打开网页的应用。"); }
+    }
+
     private void openHealth() {
         Intent launcher = getPackageManager().getLaunchIntentForPackage("com.heytap.health");
         if (launcher == null) { status.setText("安装 OPPO 健康后即可获取天气。"); return; }
@@ -100,6 +131,7 @@ public final class WeatherActivity extends AppCompatActivity {
                 String source = sourceText(response);
                 valid = WeatherSync.freshSample(response);
                 message = "城市：" + valid.cityName() + " / " + valid.locationName()
+                        + "\n" + airQualityText(response, valid)
                         + "\n来源更新时间：" + time(response.getLong("updatedAtMs", 0))
                         + "\n天气发布时间：" + time(valid.publishedAtMs())
                         + "\n逐日：" + valid.daily().size() + " 天，逐时：" + valid.hourly().size()
@@ -138,6 +170,22 @@ public final class WeatherActivity extends AppCompatActivity {
                 refreshAssociation();
             });
         });
+    }
+
+    private String airQualityText(Bundle response, BandWeatherEncoder.Sample sample) {
+        if (sample.aqi() == null) {
+            return "空气质量：暂无，手环显示 0（暂无）"
+                    + (WeatherSnapshotProvider.airQualityLookup(this) ? "" : "。打开下方「用 Open-Meteo 补空气质量」可以补上");
+        }
+        String source = "OPPO 健康";
+        try {
+            var raw = new org.json.JSONObject(response.getString("snapshot", ""));
+            if (OpenMeteoAirQuality.SOURCE.equals(raw.optString("aqiSource"))) source = "Open-Meteo.com";
+        } catch (Exception ignored) {
+            // The sample above already parsed; a missing source name only changes the label.
+        }
+        return "空气质量：" + sample.aqi() + " " + BandWeatherEncoder.airQualityLevel(sample.aqi())
+                + "（" + source + "）";
     }
 
     private static String storedWeather(Bundle response) {

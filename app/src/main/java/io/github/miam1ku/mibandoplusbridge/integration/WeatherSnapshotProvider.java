@@ -21,8 +21,23 @@ public final class WeatherSnapshotProvider extends ContentProvider {
     public static final Uri UPDATED = Uri.parse("content://io.github.miam1ku.mibandoplusbridge.weather/snapshot");
     private static final String HEALTH = "com.heytap.health";
     private static final long WINDOW_MS = 90_000;
+    private static final String AIR_PREFS = "weather-air-quality";
+    private static final String AIR_KEY = "openMeteo";
 
     @Override public boolean onCreate() { return true; }
+
+    /**
+     * Off until the user turns it on: with it on, OHealth sends Open-Meteo a rounded position
+     * whenever its own weather has no air quality. Bridge process only.
+     */
+    public static boolean airQualityLookup(android.content.Context context) {
+        return io.github.miam1ku.mibandoplusbridge.data.LocalPrefs.open(context, AIR_PREFS).getBoolean(AIR_KEY, false);
+    }
+
+    public static boolean setAirQualityLookup(android.content.Context context, boolean enabled) {
+        return io.github.miam1ku.mibandoplusbridge.data.LocalPrefs.open(context, AIR_PREFS).edit()
+                .putBoolean(AIR_KEY, enabled).commit();
+    }
 
     @Override public synchronized Bundle call(String method, String arg, Bundle extras) {
         boolean self = Binder.getCallingUid() == Process.myUid();
@@ -60,7 +75,10 @@ public final class WeatherSnapshotProvider extends ContentProvider {
                     boolean pending = isPending(prefs);
                     if (!pending) getContext().revokeUriPermission(HEALTH, URI, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     Bundle response = status(pending ? "WEATHER_REQUESTED" : "NO_PENDING_REQUEST");
-                    if (pending) response.putString("requestId", prefs.getString("request", ""));
+                    if (pending) {
+                        response.putString("requestId", prefs.getString("request", ""));
+                        response.putBoolean("airQualityLookup", airQualityLookup(getContext()));
+                    }
                     yield response;
                 }
                 case "publishWeather" -> {
@@ -144,6 +162,13 @@ public final class WeatherSnapshotProvider extends ContentProvider {
             throw new IllegalArgumentException("WEATHER_PUBLICATION_TIME_INVALID");
         }
         if (code < 0 || code > 71) throw new IllegalArgumentException("WEATHER_CONDITION_INVALID");
+        if (value.has("aqi") && (value.getInt("aqi") < 0 || value.getInt("aqi") > 500)) {
+            throw new IllegalArgumentException("WEATHER_AQI_INVALID");
+        }
+        if (value.has("aqiSource") && (!value.has("aqi")
+                || !OpenMeteoAirQuality.SOURCE.equals(value.getString("aqiSource")))) {
+            throw new IllegalArgumentException("WEATHER_AQI_SOURCE_INVALID");
+        }
         if (!Double.isFinite(temp) || temp < -130 || temp > 140) {
             throw new IllegalArgumentException("WEATHER_TEMPERATURE_INVALID");
         }

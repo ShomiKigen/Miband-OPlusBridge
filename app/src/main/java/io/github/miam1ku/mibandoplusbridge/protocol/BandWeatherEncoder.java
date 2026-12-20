@@ -380,10 +380,25 @@ public final class BandWeatherEncoder {
     /**
      * Every current, daily and hourly frame carries aqi. Band 10 firmware drops a frame without it
      * ("Decoding failed: missing required field"), so a city whose source has no air quality,
-     * such as one outside China, gets no weather at all. Such a source sends 0, as Gadgetbridge does.
+     * such as one outside China, would get no weather at all. Like Xiaomi Sports, the unit carries
+     * the level text; with no value anywhere the band gets 0 marked "暂无".
      */
     private static XiaomiProto.WeatherUnitValue airQuality(Sample sample) {
-        return measurement(sample.aqi() == null ? 0 : sample.aqi(), "");
+        return measurement(sample.aqi() == null ? 0 : sample.aqi(), airQualityLevel(sample.aqi()));
+    }
+
+    /**
+     * China's HJ 633 level names. OHealth's index uses them, and the US index Open-Meteo returns
+     * has the same band edges (50, 100, 150, 200, 300), though not the same pollutant thresholds.
+     */
+    public static String airQualityLevel(Integer aqi) {
+        if (aqi == null) return "暂无";
+        if (aqi <= 50) return "优";
+        if (aqi <= 100) return "良";
+        if (aqi <= 150) return "轻度污染";
+        if (aqi <= 200) return "中度污染";
+        if (aqi <= 300) return "重度污染";
+        return "严重污染";
     }
 
     private static XiaomiProto.WeatherUnitValue measurement(int value, String unit) {

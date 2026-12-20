@@ -13,6 +13,7 @@ import android.os.HandlerThread;
 import android.os.SystemClock;
 import io.github.miam1ku.mibandoplusbridge.hook.xposed.XposedHelpers;
 import io.github.miam1ku.mibandoplusbridge.HostIdentity;
+import io.github.miam1ku.mibandoplusbridge.integration.OpenMeteoAirQuality;
 import io.github.miam1ku.mibandoplusbridge.integration.WeatherSnapshotProvider;
 import java.lang.reflect.Proxy;
 import java.util.List;
@@ -23,6 +24,8 @@ import org.json.JSONObject;
 /** Calls OHealth's own weather source; forwards only validated forecast fields to the bridge. */
 public final class OHealthWeatherHook {
     private static final String HOST = "com.heytap.health";
+    private static final OpenMeteoAirQuality AIR_QUALITY =
+            new OpenMeteoAirQuality(OpenMeteoAirQuality::download, SystemClock::elapsedRealtime);
 
     private OHealthWeatherHook() {}
 
@@ -64,6 +67,7 @@ public final class OHealthWeatherHook {
                     if (id == null || id.isBlank()) return;
                     active.set(id);
                     String requestId = id;
+                    boolean airQualityLookup = request.getBoolean("airQualityLookup", false);
                     if (context.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
                             != android.content.pm.PackageManager.PERMISSION_GRANTED
                             && context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
@@ -94,6 +98,9 @@ public final class OHealthWeatherHook {
                                         if (!requestId.equals(active.get())) return;
                                         try {
                                             JSONObject snapshot = extract(response);
+                                            if (airQualityLookup && !snapshot.has("aqi")) {
+                                                addAirQuality(snapshot, fix);
+                                            }
                                             Bundle payload = new Bundle();
                                             payload.putString("requestId", requestId);
                                             payload.putString("snapshot", snapshot.toString());
@@ -129,6 +136,20 @@ public final class OHealthWeatherHook {
         };
         HookRuntime.observe(context.getContentResolver(), WeatherSnapshotProvider.URI, false, requested[0]);
         handler.post(() -> requested[0].onChange(false));
+    }
+
+    /**
+     * OHealth's weather has no air quality outside mainland China. Open-Meteo's answer goes in
+     * with its source named; with no answer the band shows 0 marked "暂无".
+     */
+    private static void addAirQuality(JSONObject snapshot, Location fix) throws org.json.JSONException {
+        Integer aqi = AIR_QUALITY.lookup(fix.getLatitude(), fix.getLongitude());
+        if (aqi == null) {
+            HookRuntime.log("OHEALTH_WEATHER_AQI_UNAVAILABLE");
+            return;
+        }
+        snapshot.put("aqi", aqi).put("aqiSource", OpenMeteoAirQuality.SOURCE);
+        HookRuntime.log("OHEALTH_WEATHER_AQI source=" + OpenMeteoAirQuality.SOURCE);
     }
 
     private static boolean usable(Location location) {
