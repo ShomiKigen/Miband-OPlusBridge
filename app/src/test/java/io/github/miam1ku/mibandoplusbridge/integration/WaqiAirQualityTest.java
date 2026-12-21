@@ -44,7 +44,7 @@ public final class WaqiAirQualityTest {
         assertEquals(57, WaqiAirQuality.parse(station("\"57\"", FRESH, 31.23, 121.47), NOW, 31.2, 121.5).index());
     }
 
-    @Test public void stationTimeComesFromIsoOrLocalTimeWithZone() {
+    @Test public void stationTimeComesFromIsoOrLocalTimeWithZone() throws Exception {
         assertEquals(Long.valueOf(NOW - 20 * 60_000L), WaqiAirQuality.measuredAt(new org.json.JSONObject(FRESH)));
         assertEquals(Long.valueOf(NOW - 20 * 60_000L), WaqiAirQuality.measuredAt(
                 new org.json.JSONObject("{\"s\":\"2026-12-20 15:00:00\",\"tz\":\"+08:00\",\"v\":1797778800}")));
@@ -68,7 +68,7 @@ public final class WaqiAirQualityTest {
         assertNull(WaqiAirQuality.parse(null, NOW, 31.2, 121.5));
     }
 
-    @Test public void creditDropsWaqiItselfAndStaysShort() {
+    @Test public void creditDropsWaqiItselfAndStaysShort() throws Exception {
         var names = new org.json.JSONArray();
         for (int i = 0; i < 20; i++) names.put(new org.json.JSONObject().put("name", "Agency number " + i));
         names.put(new org.json.JSONObject().put("name", "World Air Quality Index Project"));
