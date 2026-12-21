@@ -177,6 +177,55 @@ public final class BridgeScreen {
         return content;
     }
 
+    /** Header line and hidden body of a {@link #foldCard} card. */
+    public record Fold(LinearLayout content, TextView summary) {}
+
+    /**
+     * A card for something most people never need: a title, a one-line summary and a chevron.
+     * The whole header opens and closes the rest of the card, which starts hidden.
+     */
+    public Fold foldCard(String title, String summary) {
+        LinearLayout inner = card();
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setMinimumHeight(dp(activity, 48));
+        android.util.TypedValue ripple = new android.util.TypedValue();
+        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+        header.setBackgroundResource(ripple.resourceId);
+        header.setClickable(true);
+        header.setFocusable(true);
+        LinearLayout texts = new LinearLayout(activity);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView head = label(texts, title, 16, true);
+        ((LinearLayout.LayoutParams) head.getLayoutParams()).bottomMargin = dp(activity, 2);
+        TextView line = caption(texts, summary);
+        ((LinearLayout.LayoutParams) line.getLayoutParams()).bottomMargin = 0;
+        header.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+        android.widget.ImageView chevron = new android.widget.ImageView(activity);
+        chevron.setImageResource(io.github.miam1ku.mibandoplusbridge.R.drawable.ic_expand_more);
+        chevron.setImageTintList(ColorStateList.valueOf(color(activity, R.attr.colorOnSurfaceVariant)));
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams icon = new LinearLayout.LayoutParams(dp(activity, 24), dp(activity, 24));
+        icon.leftMargin = dp(activity, 12);
+        header.addView(chevron, icon);
+        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(-1, -2);
+        headerParams.bottomMargin = dp(activity, 8);
+        inner.addView(header, headerParams);
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setVisibility(View.GONE);
+        inner.addView(content, new LinearLayout.LayoutParams(-1, -2));
+        ViewCompat.setStateDescription(header, "已收起");
+        header.setOnClickListener(view -> {
+            boolean open = content.getVisibility() != View.VISIBLE;
+            content.setVisibility(open ? View.VISIBLE : View.GONE);
+            chevron.animate().rotation(open ? 180f : 0f).setDuration(150).start();
+            ViewCompat.setStateDescription(header, open ? "已展开" : "已收起");
+        });
+        return new Fold(content, line);
+    }
+
     // ---- small widgets ----
 
     /** Rounded status label. */

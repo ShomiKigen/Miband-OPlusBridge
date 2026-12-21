@@ -27,7 +27,7 @@ import java.util.Date;
 
 /** Reviews source weather and submits delivery through the shared live service. */
 public final class WeatherActivity extends AppCompatActivity {
-    private static final String AIR_QUALITY_TITLE = "手环空气质量显示 0 优？（海外城市）";
+    private static final String AIR_QUALITY_TITLE = "空气质量（海外城市）";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private BridgeScreen screen;
@@ -36,6 +36,7 @@ public final class WeatherActivity extends AppCompatActivity {
     private TextView association;
     private TextView airQualityHint;
     private TextView waqiState;
+    private TextView airSummary;
     private Button waqiClear;
     private boolean airQualityWriting;
     private Button send;
@@ -59,12 +60,10 @@ public final class WeatherActivity extends AppCompatActivity {
         delivery = screen.bodyText(band, "发送后，在手环上看一眼城市、温度和预报。");
         send = screen.filled(band, "发送到手环", this::sendWeather);
         review = screen.outlined(band, "核对手环城市", this::inspectCities);
-        LinearLayout city = screen.section("城市关联");
-        association = screen.bodyText(city, "");
-        clearReview = screen.textButton(city, "解除城市关联", this::clearAssociation);
-        refreshAssociation();
         // Rarely needed: only for cities whose OHealth weather comes without air quality.
-        LinearLayout air = screen.expander(screen.card(), AIR_QUALITY_TITLE, null);
+        BridgeScreen.Fold fold = screen.foldCard(AIR_QUALITY_TITLE, "");
+        airSummary = fold.summary();
+        LinearLayout air = fold.content();
         screen.caption(air, "OPPO 健康的天气里，海外城市通常暂无空气质量，手环上会显示「0 优」，这只是占位。"
                 + "下面两个来源可以补上真实数值，开一个或两个都开都行：都开时先用 WAQI，它缺数据时改用 Open-Meteo。"
                 + "两者都只收到约 10 公里精度的位置，数值都按美国标准 AQI。");
@@ -88,7 +87,11 @@ public final class WeatherActivity extends AppCompatActivity {
                 + "模式数据：Open-Meteo.com（CC BY 4.0），基于哥白尼大气监测服务（CAMS）的预报。");
         screen.textButton(air, "aqicn.org", () -> openLink("https://aqicn.org/"));
         screen.textButton(air, "Open-Meteo.com", () -> openLink("https://open-meteo.com/"));
-        refreshWaqiState();
+        refreshAirQualityState();
+        LinearLayout city = screen.section("城市关联");
+        association = screen.bodyText(city, "");
+        clearReview = screen.textButton(city, "解除城市关联", this::clearAssociation);
+        refreshAssociation();
         review.setEnabled(false);
         clearReview.setEnabled(false);
         send.setEnabled(false);
@@ -124,11 +127,17 @@ public final class WeatherActivity extends AppCompatActivity {
             return;
         }
         airQualityHint.setText(enabled ? "已打开，正在按新设置获取天气。" : "已关闭，正在按新设置获取天气。");
+        refreshAirQualityState();
         requestWeather();
     }
 
-    private void refreshWaqiState() {
+    private void refreshAirQualityState() {
         String token = WeatherSnapshotProvider.waqiToken(this);
+        boolean openMeteo = WeatherSnapshotProvider.airQualityLookup(this);
+        airSummary.setText(token != null && openMeteo ? "已启用：WAQI 监测站，Open-Meteo 备用"
+                : token != null ? "已启用：WAQI 监测站"
+                : openMeteo ? "已启用：Open-Meteo 模式预报"
+                : "手环显示「0 优」时，展开这里补上空气质量");
         waqiState.setText(token == null ? "填写 token 后启用。"
                 : "已填写 token（尾号 " + token.substring(Math.max(0, token.length() - 4))
                         + "），优先使用附近监测站的实测值。");
@@ -172,7 +181,7 @@ public final class WeatherActivity extends AppCompatActivity {
                     case UNKNOWN -> saved ? "token 已先保存，等 WAQI 恢复后会自动使用。空气质量一直显示「暂无」的话，检查一下 token。"
                             : "token 保存中断，再保存一次即可。";
                 });
-                refreshWaqiState();
+                refreshAirQualityState();
                 if (saved) requestWeather();
             });
         });
@@ -181,7 +190,7 @@ public final class WeatherActivity extends AppCompatActivity {
     private void clearWaqiToken() {
         boolean cleared = WeatherSnapshotProvider.setWaqiToken(this, null);
         airQualityHint.setText(cleared ? "WAQI token 已清除，正在按新设置获取天气。" : "清除中断，再点一次即可。");
-        refreshWaqiState();
+        refreshAirQualityState();
         if (cleared) requestWeather();
     }
 
