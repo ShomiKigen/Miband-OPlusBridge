@@ -21,7 +21,7 @@ import org.json.JSONObject;
 
 /** A selected-device, process-lifetime import window. No credential read IPC. */
 public final class CredentialProvider extends ContentProvider {
-    public static final Uri URI = Uri.parse("content://io.github.miam1ku.mibandoplusbridge.credentials");
+    public static final Uri URI = Uri.parse("content://" + io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".credentials");
     private static final String[] STRINGS = {"address", "did", "model", "productId", "userId",
             "region", "appDeviceId", "token", "firmware", "oob", "deviceName"};
     private static final String[] UUID_FIELDS = {"fitness", "mass", "otaRX", "otaTX", "protoRX",

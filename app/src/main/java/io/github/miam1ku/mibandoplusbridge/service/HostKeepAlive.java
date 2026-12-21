@@ -66,7 +66,7 @@ public final class HostKeepAlive {
     }
 
     private static void runBridge(Context context) {
-        boolean started = OwnershipController.rootStart("io.github.miam1ku.mibandoplusbridge",
+        boolean started = OwnershipController.rootStart(io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID,
                 "io.github.miam1ku.mibandoplusbridge.service.BandLiveService", true);
         SessionLog.line(context, started ? "WAKE_BRIDGE root" : "WAKE_BRIDGE root-failed");
     }

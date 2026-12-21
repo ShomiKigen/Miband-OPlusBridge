@@ -11,7 +11,7 @@ import nodomain.freeyourgadget.gadgetbridge.proto.xiaomi.XiaomiProto;
 
 /** Asks the running OHealth music controller to refresh or handle a band key. */
 public final class NativeMusic {
-    public static final String ACTION = "io.github.miam1ku.mibandoplusbridge.MUSIC";
+    public static final String ACTION = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".MUSIC";
     private static final String HEALTH = "com.heytap.health";
     private static final ComponentName HEALTH_SERVICE = new ComponentName(
             HEALTH, "com.heytap.health.rpc.host.HealthRpcMsgService");

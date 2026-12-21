@@ -8,11 +8,13 @@ import java.util.List;
 import org.junit.Test;
 
 public class RootStartupGrantTest {
+    private static final String BRIDGE = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID;
+
     @Test public void commandUsesInstalledApkAndFixedPackages() {
         assertEquals("CLASSPATH=/data/app/~~a1B2==/io.github.miam1ku.mibandoplusbridge-x_Y==/base.apk"
                         + " /system/bin/app_process /system/bin"
                         + " io.github.miam1ku.mibandoplusbridge.service.RootStartupGrant"
-                        + " io.github.miam1ku.mibandoplusbridge com.heytap.health",
+                        + " " + BRIDGE + " com.heytap.health",
                 OwnershipController.startupGrantCommand(
                         "/data/app/~~a1B2==/io.github.miam1ku.mibandoplusbridge-x_Y==/base.apk"));
     }

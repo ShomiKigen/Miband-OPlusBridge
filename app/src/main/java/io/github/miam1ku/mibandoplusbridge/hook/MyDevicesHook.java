@@ -34,7 +34,7 @@ import org.json.JSONObject;
  * The injection point is resolved from those shapes at runtime, so one build's obfuscated name is not pinned.
  */
 public final class MyDevicesHook {
-    private static final String PACKAGE = "io.github.miam1ku.mibandoplusbridge";
+    private static final String PACKAGE = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID;
     private static final String MANAGER = "com.heytap.mydevices.core.config.DeviceAppConfigManager";
     private static final String APP_AGENT = "com.heytap.mydevices.core.agent.AppAgentManager";
     private static final String CARRIED_OBSERVER = "mydevices.cardObserver";

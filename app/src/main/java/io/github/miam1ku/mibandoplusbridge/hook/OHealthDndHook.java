@@ -10,9 +10,9 @@ import io.github.miam1ku.mibandoplusbridge.notify.PhoneDnd;
 
 /** Health is a privileged app and can write zen_mode. The bridge process cannot. */
 public final class OHealthDndHook {
-    public static final String ACTION = "io.github.miam1ku.mibandoplusbridge.action.SET_DND";
-    public static final String PERMISSION = "io.github.miam1ku.mibandoplusbridge.permission.SET_DND";
-    private static final String BRIDGE = "io.github.miam1ku.mibandoplusbridge";
+    public static final String ACTION = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".action.SET_DND";
+    public static final String PERMISSION = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".permission.SET_DND";
+    private static final String BRIDGE = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID;
 
     private OHealthDndHook() {}
 

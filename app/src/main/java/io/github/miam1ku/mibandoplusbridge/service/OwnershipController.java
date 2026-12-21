@@ -23,7 +23,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  * takeover while the session lock is held deadlocks. End the session with {@link #endNativeSession()} first.</p>
  */
 public final class OwnershipController {
-    private static final String BRIDGE = "io.github.miam1ku.mibandoplusbridge";
+    private static final String BRIDGE = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID;
     private static final String OFFICIAL = HostIdentity.MI_PACKAGE;
     /** id, pm, and the startup-grant helper all return short text. */
     static final int MAX_COMMAND_OUTPUT = 4096;
@@ -317,7 +317,7 @@ public final class OwnershipController {
     /** Fixed components only. Callers cannot pass a shell string. */
     static String rootStartCommand(String packageName, String className, boolean foreground) {
         if (foreground) {
-            if (!"io.github.miam1ku.mibandoplusbridge".equals(packageName)
+            if (!io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID.equals(packageName)
                     || !"io.github.miam1ku.mibandoplusbridge.service.BandLiveService".equals(className)) return null;
             return "am start-foreground-service --user 0 -n " + packageName + "/" + className;
         }

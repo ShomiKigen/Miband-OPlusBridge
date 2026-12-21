@@ -12,8 +12,8 @@ import nodomain.freeyourgadget.gadgetbridge.proto.xiaomi.XiaomiProto;
 
 /** Asks the running OHealth process to play or stop its own find-phone ring. */
 public final class FindPhone {
-    public static final String ACTION = "io.github.miam1ku.mibandoplusbridge.FIND_PHONE";
-    public static final String PERMISSION = "io.github.miam1ku.mibandoplusbridge.permission.FIND_PHONE";
+    public static final String ACTION = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".FIND_PHONE";
+    public static final String PERMISSION = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".permission.FIND_PHONE";
     private static final String HEALTH = "com.heytap.health";
     private static final ComponentName HEALTH_SERVICE = new ComponentName(
             HEALTH, "com.heytap.health.rpc.host.HealthRpcMsgService");

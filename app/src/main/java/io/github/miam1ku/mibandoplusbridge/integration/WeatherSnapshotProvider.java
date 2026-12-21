@@ -17,8 +17,8 @@ import org.json.JSONObject;
 
 /** Weather handoff for Health. Callers are checked by package name. The location stays in this provider, so a device-space card cannot read it. */
 public final class WeatherSnapshotProvider extends ContentProvider {
-    public static final Uri URI = Uri.parse("content://io.github.miam1ku.mibandoplusbridge.weather/request");
-    public static final Uri UPDATED = Uri.parse("content://io.github.miam1ku.mibandoplusbridge.weather/snapshot");
+    public static final Uri URI = Uri.parse("content://" + io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".weather/request");
+    public static final Uri UPDATED = Uri.parse("content://" + io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".weather/snapshot");
     private static final String HEALTH = "com.heytap.health";
     private static final long WINDOW_MS = 90_000;
     private static final String AIR_PREFS = "weather-air-quality";
