@@ -163,7 +163,7 @@ public final class LabActivity extends AppCompatActivity {
      */
     private void sendTestNotification() {
         if (PhoneDnd.blocksNotifications(PhoneDnd.currentFilter(this))) {
-            setResultText("手机正开着勿扰，普通通知按勿扰规则留在手机上，不会发到手环（来电不受影响）。"
+            setResultText("手机正开着勿扰，普通通知按勿扰规则留在手机上，来电照常提醒。"
                     + "关掉勿扰后再发测试通知。");
             return;
         }
