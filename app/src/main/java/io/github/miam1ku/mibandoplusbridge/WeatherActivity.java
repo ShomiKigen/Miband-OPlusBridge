@@ -27,6 +27,7 @@ import java.util.Date;
 
 /** Reviews source weather and submits delivery through the shared live service. */
 public final class WeatherActivity extends AppCompatActivity {
+    private static final String AIR_QUALITY_TITLE = "手环空气质量显示 0 优？（海外城市）";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private BridgeScreen screen;
@@ -54,10 +55,19 @@ public final class WeatherActivity extends AppCompatActivity {
         screen.caption(source, "使用 OHealth 已有的天气和定位，天气和地点有效后即可发送到手环。");
         screen.filled(source, "获取当前位置天气", this::requestWeather);
         screen.textButton(source, "打开 OHealth", this::openHealth);
-        LinearLayout air = screen.section("空气质量");
-        screen.caption(air, "OPPO 健康的天气只带中国大陆城市的空气质量。其他城市依次尝试：附近的 WAQI 监测站"
-                + "（填了 token 时使用）→ Open-Meteo（开关打开时使用）→ 以上都缺时手环显示 0（暂无）。"
-                + "两者都只收到约 10 公里精度的位置。");
+        LinearLayout band = screen.section("手环");
+        delivery = screen.bodyText(band, "发送后，在手环上看一眼城市、温度和预报。");
+        send = screen.filled(band, "发送到手环", this::sendWeather);
+        review = screen.outlined(band, "核对手环城市", this::inspectCities);
+        LinearLayout city = screen.section("城市关联");
+        association = screen.bodyText(city, "");
+        clearReview = screen.textButton(city, "解除城市关联", this::clearAssociation);
+        refreshAssociation();
+        // Rarely needed: only cities outside mainland China lack OHealth air quality.
+        LinearLayout air = screen.expander(screen.card(), AIR_QUALITY_TITLE, null);
+        screen.caption(air, "OPPO 健康只为中国大陆城市提供空气质量，其他地区手环上会显示「0 优」，"
+                + "这是占位，实际暂无数据。想补上真实数值，可以依次用：附近的 WAQI 监测站（填了 token 时使用）"
+                + "→ Open-Meteo（开关打开时使用）。两者都只收到约 10 公里精度的位置。");
         waqiState = screen.bodyText(air, "");
         screen.outlined(air, "填写 WAQI token", this::editWaqiToken);
         waqiClear = screen.textButton(air, "清除 WAQI token", this::clearWaqiToken);
@@ -76,14 +86,6 @@ public final class WeatherActivity extends AppCompatActivity {
         screen.textButton(air, "aqicn.org", () -> openLink("https://aqicn.org/"));
         screen.textButton(air, "Open-Meteo.com", () -> openLink("https://open-meteo.com/"));
         refreshWaqiState();
-        LinearLayout band = screen.section("手环");
-        delivery = screen.bodyText(band, "发送后，在手环上看一眼城市、温度和预报。");
-        send = screen.filled(band, "发送到手环", this::sendWeather);
-        review = screen.outlined(band, "核对手环城市", this::inspectCities);
-        LinearLayout city = screen.section("城市关联");
-        association = screen.bodyText(city, "");
-        clearReview = screen.textButton(city, "解除城市关联", this::clearAssociation);
-        refreshAssociation();
         review.setEnabled(false);
         clearReview.setEnabled(false);
         send.setEnabled(false);
@@ -255,8 +257,8 @@ public final class WeatherActivity extends AppCompatActivity {
         if (sample.aqi() == null) {
             boolean looked = WeatherSnapshotProvider.airQualityLookup(this)
                     || WeatherSnapshotProvider.waqiToken(this) != null;
-            return "空气质量：暂无，手环显示 0（暂无）"
-                    + (looked ? "" : "。在下方「空气质量」里填 WAQI token 或打开 Open-Meteo 可以补上") + earlier;
+            return "空气质量：暂无，手环上显示「0 优」作为占位"
+                    + (looked ? "" : "。展开下方「" + AIR_QUALITY_TITLE + "」可以补上") + earlier;
         }
         String source = "OPPO 健康";
         try {
