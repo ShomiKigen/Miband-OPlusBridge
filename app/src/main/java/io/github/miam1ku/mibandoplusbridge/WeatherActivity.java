@@ -118,8 +118,8 @@ public final class WeatherActivity extends AppCompatActivity {
             airQualityHint.setText("开关状态保存中断，再拨一次即可。");
             return;
         }
-        airQualityHint.setText(enabled ? "已打开。点「获取当前位置天气」后，缺空气质量的城市会向 Open-Meteo 查询。"
-                : "已关闭。");
+        airQualityHint.setText(enabled ? "已打开，正在按新设置获取天气。" : "已关闭，正在按新设置获取天气。");
+        requestWeather();
     }
 
     private void refreshWaqiState() {
@@ -163,19 +163,21 @@ public final class WeatherActivity extends AppCompatActivity {
                 if (isDestroyed()) return;
                 airQualityHint.setText(switch (check) {
                     case REJECTED -> "WAQI 认为这个 token 无效，换一个再保存。";
-                    case ACCEPTED -> saved ? "token 已保存。点「获取当前位置天气」后生效。" : "token 保存中断，再保存一次即可。";
+                    case ACCEPTED -> saved ? "token 已保存，正在按新设置获取天气。" : "token 保存中断，再保存一次即可。";
                     case UNKNOWN -> saved ? "token 已先保存，等 WAQI 恢复后会自动使用。空气质量一直显示「暂无」的话，检查一下 token。"
                             : "token 保存中断，再保存一次即可。";
                 });
                 refreshWaqiState();
+                if (saved) requestWeather();
             });
         });
     }
 
     private void clearWaqiToken() {
-        airQualityHint.setText(WeatherSnapshotProvider.setWaqiToken(this, null)
-                ? "WAQI token 已清除。" : "清除中断，再点一次即可。");
+        boolean cleared = WeatherSnapshotProvider.setWaqiToken(this, null);
+        airQualityHint.setText(cleared ? "WAQI token 已清除，正在按新设置获取天气。" : "清除中断，再点一次即可。");
         refreshWaqiState();
+        if (cleared) requestWeather();
     }
 
     private void openLink(String url) {
@@ -244,11 +246,17 @@ public final class WeatherActivity extends AppCompatActivity {
     }
 
     private String airQualityText(Bundle response, BandWeatherEncoder.Sample sample) {
+        String earlier = "";
+        if (response.getBoolean("airQualityStale", false)) {
+            earlier = response.getBoolean("pending", false)
+                    ? "\n这是按上一次设置取得的空气质量，正在按新设置重新获取。"
+                    : "\n这是按上一次设置取得的空气质量，点「获取当前位置天气」按新设置重新获取。";
+        }
         if (sample.aqi() == null) {
             boolean looked = WeatherSnapshotProvider.airQualityLookup(this)
                     || WeatherSnapshotProvider.waqiToken(this) != null;
             return "空气质量：暂无，手环显示 0（暂无）"
-                    + (looked ? "" : "。在下方「空气质量」里填 WAQI token 或打开 Open-Meteo 可以补上");
+                    + (looked ? "" : "。在下方「空气质量」里填 WAQI token 或打开 Open-Meteo 可以补上") + earlier;
         }
         String source = "OPPO 健康";
         try {
@@ -263,7 +271,7 @@ public final class WeatherActivity extends AppCompatActivity {
             // The sample above already parsed; a missing source name only changes the label.
         }
         return "空气质量：" + sample.aqi() + " " + BandWeatherEncoder.airQualityLevel(sample.aqi())
-                + "（" + source + "）";
+                + "（" + source + "）" + earlier;
     }
 
     private static String storedWeather(Bundle response) {
