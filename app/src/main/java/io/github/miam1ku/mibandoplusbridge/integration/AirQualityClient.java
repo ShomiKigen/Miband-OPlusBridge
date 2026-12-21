@@ -13,7 +13,7 @@ import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 /**
- * Air quality for a place whose OHealth weather has none, such as a city outside mainland China.
+ * Air quality for a place whose OHealth weather comes without one.
  * Runs inside OHealth next to its location fix, so the position never reaches the bridge.
  * An answer is reused for an hour and a failure for ten minutes, so the 30-minute weather poll
  * asks each service at most once an hour. A fresh lookup skips that memory once, for the first

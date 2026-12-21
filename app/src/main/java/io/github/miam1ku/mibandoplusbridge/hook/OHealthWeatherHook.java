@@ -143,9 +143,10 @@ public final class OHealthWeatherHook {
     }
 
     /**
-     * OHealth's weather has no air quality outside mainland China. Next come a nearby WAQI
+     * OHealth's weather has air quality only in some regions, mainland China, Hong Kong, Macau and
+     * Taiwan among them. Where it has none, next come a nearby WAQI
      * station (only with the user's token), then Open-Meteo's model (only when switched on).
-     * The answer goes in with its source named; with none the band shows 0 marked "暂无".
+     * The answer goes in with its source named; with none the band gets 0, shown there as "0 优".
      * {@code fresh}: the user just changed these settings, so remembered answers are skipped once.
      */
     private static void addAirQuality(JSONObject snapshot, Location fix, String waqiToken, boolean openMeteo,

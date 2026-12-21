@@ -27,7 +27,7 @@ import java.util.Date;
 
 /** Reviews source weather and submits delivery through the shared live service. */
 public final class WeatherActivity extends AppCompatActivity {
-    private static final String AIR_QUALITY_TITLE = "手环空气质量显示 0 优？（海外城市）";
+    private static final String AIR_QUALITY_TITLE = "手环空气质量显示 0 优？";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private BridgeScreen screen;
@@ -63,9 +63,9 @@ public final class WeatherActivity extends AppCompatActivity {
         association = screen.bodyText(city, "");
         clearReview = screen.textButton(city, "解除城市关联", this::clearAssociation);
         refreshAssociation();
-        // Rarely needed: only cities outside mainland China lack OHealth air quality.
+        // Rarely needed: only for cities whose OHealth weather comes without air quality.
         LinearLayout air = screen.expander(screen.card(), AIR_QUALITY_TITLE, null);
-        screen.caption(air, "OPPO 健康只为中国大陆城市提供空气质量，其他地区手环上会显示「0 优」，"
+        screen.caption(air, "OPPO 健康的天气只在部分地区带空气质量（如中国大陆和港澳台）。缺少时手环上会显示「0 优」，"
                 + "这是占位，实际暂无数据。想补上真实数值，可以依次用：附近的 WAQI 监测站（填了 token 时使用）"
                 + "→ Open-Meteo（开关打开时使用）。两者都只收到约 10 公里精度的位置。");
         waqiState = screen.bodyText(air, "");
