@@ -18,6 +18,14 @@ android {
         if (project.hasProperty('hotReloadVersionCode')) {
             versionCode project.property('hotReloadVersionCode') as int
         }
+        // A test build that installs next to the released app: -PpackageSuffix=.test
+        // gives it its own package, provider authorities, permissions and label.
+        def packageSuffix = project.findProperty('packageSuffix')
+        if (packageSuffix && !(packageSuffix ==~ /(\.[a-z][a-z0-9_]*)+/)) {
+            throw new GradleException("packageSuffix must look like .test, not ${packageSuffix}")
+        }
+        if (packageSuffix) applicationIdSuffix packageSuffix
+        manifestPlaceholders.put('appLabel', packageSuffix ? '小米手环桥接（测试）' : '小米手环桥接')
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

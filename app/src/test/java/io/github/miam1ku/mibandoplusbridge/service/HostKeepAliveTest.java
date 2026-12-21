@@ -9,10 +9,12 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public final class HostKeepAliveTest {
+    private static final String BRIDGE = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID;
+
     @Test public void rootStartListsOnlyTheTwoHosts() {
         assertEquals("am start-foreground-service --user 0 -n "
-                        + "io.github.miam1ku.mibandoplusbridge/io.github.miam1ku.mibandoplusbridge.service.BandLiveService",
-                OwnershipController.rootStartCommand("io.github.miam1ku.mibandoplusbridge",
+                        + BRIDGE + "/io.github.miam1ku.mibandoplusbridge.service.BandLiveService",
+                OwnershipController.rootStartCommand(BRIDGE,
                         "io.github.miam1ku.mibandoplusbridge.service.BandLiveService", true));
         assertEquals("am start-service --user 0 -n "
                         + "com.heytap.health/com.heytap.health.rpc.host.HealthRpcMsgService",
@@ -20,7 +22,7 @@ public final class HostKeepAliveTest {
                         "com.heytap.health.rpc.host.HealthRpcMsgService", false));
         assertNull(OwnershipController.rootStartCommand("com.heytap.health",
                 "com.heytap.health.rpc.host.HealthRpcMsgService", true));
-        assertNull(OwnershipController.rootStartCommand("io.github.miam1ku.mibandoplusbridge",
+        assertNull(OwnershipController.rootStartCommand(BRIDGE,
                 "io.github.miam1ku.mibandoplusbridge.service.BandLiveService", false));
         assertNull(OwnershipController.rootStartCommand("com.example", "com.example.Evil", true));
     }

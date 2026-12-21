@@ -1,10 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <permission android:name="io.github.miam1ku.mibandoplusbridge.permission.FIND_PHONE"
+    <permission android:name="${applicationId}.permission.FIND_PHONE"
         android:protectionLevel="signature" />
-    <uses-permission android:name="io.github.miam1ku.mibandoplusbridge.permission.FIND_PHONE" />
-    <permission android:name="io.github.miam1ku.mibandoplusbridge.permission.SET_DND"
+    <uses-permission android:name="${applicationId}.permission.FIND_PHONE" />
+    <permission android:name="${applicationId}.permission.SET_DND"
         android:protectionLevel="signature" />
-    <uses-permission android:name="io.github.miam1ku.mibandoplusbridge.permission.SET_DND" />
+    <uses-permission android:name="${applicationId}.permission.SET_DND" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
@@ -40,7 +40,7 @@
             <action android:name="android.intent.action.ASSIST" />
         </intent>
     </queries>
-    <application android:name=".BridgeApplication" android:label="小米手环桥接"
+    <application android:name=".BridgeApplication" android:label="${appLabel}"
         android:description="@string/xposed_description" android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -98,7 +98,7 @@
             </intent-filter>
         </receiver>
         <provider android:name=".integration.DeviceCardProvider"
-            android:authorities="io.github.miam1ku.mibandoplusbridge.devices"
+            android:authorities="${applicationId}.devices"
             android:exported="true" android:grantUriPermissions="false">
             <intent-filter>
                 <action android:name="oplus.devicecards.action.DEVICE_INFO" />
@@ -106,25 +106,25 @@
             <meta-data android:name="oplus.devicecards.provider" android:resource="@xml/device_center" />
         </provider>
         <provider android:name=".integration.WeatherSnapshotProvider"
-            android:authorities="io.github.miam1ku.mibandoplusbridge.weather"
+            android:authorities="${applicationId}.weather"
             android:exported="true" android:grantUriPermissions="true" />
         <provider android:name=".integration.HealthQueueProvider"
-            android:authorities="io.github.miam1ku.mibandoplusbridge.health"
+            android:authorities="${applicationId}.health"
             android:exported="true" android:directBootAware="false"
             android:grantUriPermissions="false" />
         <provider android:name=".integration.CredentialProvider"
-            android:authorities="io.github.miam1ku.mibandoplusbridge.credentials"
+            android:authorities="${applicationId}.credentials"
             android:exported="true" android:directBootAware="false"
             android:grantUriPermissions="false" />
         <provider android:name=".integration.HostNotifyProvider"
-            android:authorities="io.github.miam1ku.mibandoplusbridge.notify"
+            android:authorities="${applicationId}.notify"
             android:exported="true" android:directBootAware="false"
             android:grantUriPermissions="false" />
         <provider android:name=".integration.PhoneAlarmProvider"
-            android:authorities="io.github.miam1ku.mibandoplusbridge.phone-alarm"
+            android:authorities="${applicationId}.phone-alarm"
             android:exported="true" android:grantUriPermissions="false" />
         <provider android:name="androidx.core.content.FileProvider"
-            android:authorities="io.github.miam1ku.mibandoplusbridge.debuglog"
+            android:authorities="${applicationId}.debuglog"
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/debug_log_paths" />

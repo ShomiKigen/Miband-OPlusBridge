@@ -18,7 +18,7 @@ import java.time.ZoneId;
 
 /** OHealth process cannot see BandLiveService.instance. This is the only notify IPC. */
 public final class HostNotifyProvider extends ContentProvider {
-    public static final Uri URI = Uri.parse("content://io.github.miam1ku.mibandoplusbridge.notify");
+    public static final Uri URI = Uri.parse("content://" + io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".notify");
     private final io.github.miam1ku.mibandoplusbridge.notify.HostCallState hostCall =
             new io.github.miam1ku.mibandoplusbridge.notify.HostCallState();
     @Override public boolean onCreate() { return true; }

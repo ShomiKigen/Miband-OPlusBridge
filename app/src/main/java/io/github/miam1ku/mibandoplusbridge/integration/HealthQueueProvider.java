@@ -23,7 +23,7 @@ import org.json.JSONObject;
 
 /** Pending writes in credential-encrypted storage. Callers are checked by package name and read only the confirmed account. */
 public final class HealthQueueProvider extends ContentProvider {
-    public static final String AUTHORITY = "io.github.miam1ku.mibandoplusbridge.health";
+    public static final String AUTHORITY = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".health";
     public static final Uri URI = Uri.parse("content://" + AUTHORITY + "/pending");
     public static final Uri RECORDS_URI = Uri.parse("content://" + AUTHORITY + "/records");
     public static final Uri STEP_AUDITS_URI = Uri.parse("content://" + AUTHORITY + "/step-audits");

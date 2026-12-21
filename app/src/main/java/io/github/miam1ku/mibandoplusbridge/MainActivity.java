@@ -627,7 +627,7 @@ public final class MainActivity extends AppCompatActivity {
                     this, part.file(), part.code());
             deleteDeviceLogCopy(part.file());
             Uri uri = androidx.core.content.FileProvider.getUriForFile(this,
-                    "io.github.miam1ku.mibandoplusbridge.debuglog", file);
+                    io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".debuglog", file);
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType("application/zip");
             send.putExtra(Intent.EXTRA_STREAM, uri);

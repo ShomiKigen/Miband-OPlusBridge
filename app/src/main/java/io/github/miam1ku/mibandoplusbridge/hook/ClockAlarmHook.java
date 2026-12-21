@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 /** Rings and dismissals between the OPPO clock and the band. Hook targets come from log strings, not renamed types. */
 public final class ClockAlarmHook {
     public static final String CLOCK = "com.coloros.alarmclock";
-    static final String AUTHORITY = "io.github.miam1ku.mibandoplusbridge.phone-alarm";
+    static final String AUTHORITY = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".phone-alarm";
     private static final String RING_ANCHOR = "AlarmKlaxon.start() alarmSchedule:";
     private static final String STOP_ANCHOR = "AlarmService.onStartCommand() with";
     private static final Pattern SCHEDULE_ID = Pattern.compile("\\bmId=(\\d+)");

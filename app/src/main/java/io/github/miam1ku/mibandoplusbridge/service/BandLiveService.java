@@ -26,8 +26,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** Keeps one authenticated SPP session for the whole NATIVE ownership period and reconnects after the link drops. */
 public final class BandLiveService extends Service {
-    private static final String ACTION_SYNC = "io.github.miam1ku.mibandoplusbridge.SYNC";
-    private static final String ACTION_REPAIR = "io.github.miam1ku.mibandoplusbridge.REPAIR";
+    private static final String ACTION_SYNC = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".SYNC";
+    private static final String ACTION_REPAIR = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".REPAIR";
     private static final long PENDING_MANUAL_SYNC_TTL_MS = 30_000L;
     private static final long MANUAL_SYNC_OVERRIDE_TTL_MS = 60_000L;
     private static volatile BandLiveService instance;

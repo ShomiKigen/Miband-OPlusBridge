@@ -433,7 +433,7 @@ public final class DeviceLogActivity extends AppCompatActivity {
     private void share(File bundle) {
         try {
             Uri uri = FileProvider.getUriForFile(this,
-                    "io.github.miam1ku.mibandoplusbridge.debuglog", bundle);
+                    io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".debuglog", bundle);
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType(logMime(bundle));
             send.putExtra(Intent.EXTRA_STREAM, uri);

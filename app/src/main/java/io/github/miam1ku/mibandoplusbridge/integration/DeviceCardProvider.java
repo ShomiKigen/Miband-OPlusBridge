@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /** Device-center projection and authenticated bridge commands. */
 public final class DeviceCardProvider extends ContentProvider {
-    public static final String AUTHORITY = "io.github.miam1ku.mibandoplusbridge.devices";
+    public static final String AUTHORITY = io.github.miam1ku.mibandoplusbridge.BuildConfig.APPLICATION_ID + ".devices";
     public static final Uri URI = Uri.parse("content://" + AUTHORITY + "/device_info_table_new");
     private static final String HOST = "com.heytap.mydevices";
     private static final String HEALTH = "com.heytap.health";
