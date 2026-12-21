@@ -379,9 +379,10 @@ public final class BandWeatherEncoder {
 
     /**
      * Every current, daily and hourly frame carries aqi. Band 10 firmware drops a frame without it
-     * ("Decoding failed: missing required field"), so a city whose source has no air quality,
-     * such as one outside China, would get no weather at all. Like Xiaomi Sports, the unit carries
-     * the level text; with no value anywhere the band gets 0 marked "暂无".
+     * ("Decoding failed: missing required field"), so a city whose OHealth weather comes without
+     * air quality would get no weather at all. Like Xiaomi Sports, the unit carries the level text.
+     * With no value anywhere the band gets 0 with the text "暂无"; Band 10 judges by the value and
+     * shows "0 优", so the weather page tells the user that this is a placeholder.
      */
     private static XiaomiProto.WeatherUnitValue airQuality(Sample sample) {
         return measurement(sample.aqi() == null ? 0 : sample.aqi(), airQualityLevel(sample.aqi()));

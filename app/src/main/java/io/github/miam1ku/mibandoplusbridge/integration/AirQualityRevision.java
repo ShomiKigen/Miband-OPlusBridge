@@ -13,7 +13,7 @@ import org.json.JSONObject;
 public final class AirQualityRevision {
     private AirQualityRevision() {}
 
-    /** OHealth's own index, as in mainland China: the air quality settings play no part in it. */
+    /** OHealth's own index, wherever its weather has one: the air quality settings play no part in it. */
     public static boolean fromOHealth(JSONObject snapshot) {
         return snapshot != null && snapshot.has("aqi") && !snapshot.has("aqiSource");
     }
