@@ -27,7 +27,7 @@ import java.util.Date;
 
 /** Reviews source weather and submits delivery through the shared live service. */
 public final class WeatherActivity extends AppCompatActivity {
-    private static final String AIR_QUALITY_TITLE = "手环空气质量显示 0 优？";
+    private static final String AIR_QUALITY_TITLE = "手环空气质量显示 0 优？（海外城市）";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private BridgeScreen screen;
@@ -65,17 +65,20 @@ public final class WeatherActivity extends AppCompatActivity {
         refreshAssociation();
         // Rarely needed: only for cities whose OHealth weather comes without air quality.
         LinearLayout air = screen.expander(screen.card(), AIR_QUALITY_TITLE, null);
-        screen.caption(air, "OPPO 健康的天气只在部分地区带空气质量（如中国大陆和港澳台）。缺少时手环上会显示「0 优」，"
-                + "这是占位，实际暂无数据。想补上真实数值，可以依次用：附近的 WAQI 监测站（填了 token 时使用）"
-                + "→ Open-Meteo（开关打开时使用）。两者都只收到约 10 公里精度的位置。");
+        screen.caption(air, "OPPO 健康的天气里，海外城市通常暂无空气质量，手环上会显示「0 优」，这只是占位。"
+                + "下面两个来源可以补上真实数值，开一个或两个都开都行：都开时先用 WAQI，它缺数据时改用 Open-Meteo。"
+                + "两者都只收到约 10 公里精度的位置，数值都按美国标准 AQI。");
+        screen.overline(air, "WAQI 监测站：更准，需要 token");
+        screen.caption(air, "用附近监测站的实测值，最贴近身边的实际空气。需要在 aqicn.org 免费申请 token（要邮箱）；"
+                + "token 和你的 WAQI 账号绑定，WAQI 能把每次查询的大致位置和这个账号对应起来。"
+                + "附近 50 公里内暂无监测站，或站点数据超过 2 小时时，这一来源会跳过。");
         waqiState = screen.bodyText(air, "");
         screen.outlined(air, "填写 WAQI token", this::editWaqiToken);
         waqiClear = screen.textButton(air, "清除 WAQI token", this::clearWaqiToken);
-        screen.caption(air, "token 在 aqicn.org 免费申请，需要邮箱。它和你的 WAQI 账号绑定，"
-                + "WAQI 能把每次查询的大致位置和这个账号对应起来。");
         screen.textButton(air, "申请 WAQI token", () -> openLink(WaqiAirQuality.TOKEN_PAGE));
+        screen.overline(air, "Open-Meteo 模式预报：更方便，覆盖更全");
         var lookup = screen.switchRow(air, "用 Open-Meteo 补空气质量",
-                "作为 WAQI 之后的备用：缺 token、附近无监测站或站点数据过期时，改用 Open-Meteo 的模式预报（美国标准 AQI），匿名、免注册。");
+                "打开即可使用，匿名、免注册，任何地方都有数值。它是模型预报（全球约 45 公里网格），和身边的实测值可能有出入。");
         lookup.setChecked(WeatherSnapshotProvider.airQualityLookup(this));
         lookup.setOnCheckedChangeListener((button, checked) -> {
             if (!airQualityWriting) applyAirQualityLookup(button, checked);
@@ -126,8 +129,8 @@ public final class WeatherActivity extends AppCompatActivity {
 
     private void refreshWaqiState() {
         String token = WeatherSnapshotProvider.waqiToken(this);
-        waqiState.setText(token == null ? "WAQI 监测站：填写 token 后启用。"
-                : "WAQI 监测站：已填写 token（尾号 " + token.substring(Math.max(0, token.length() - 4))
+        waqiState.setText(token == null ? "填写 token 后启用。"
+                : "已填写 token（尾号 " + token.substring(Math.max(0, token.length() - 4))
                         + "），优先使用附近监测站的实测值。");
         waqiClear.setVisibility(token == null ? android.view.View.GONE : android.view.View.VISIBLE);
     }
