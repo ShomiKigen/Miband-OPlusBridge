@@ -37,7 +37,7 @@ public final class WeatherActivity extends AppCompatActivity {
     private TextView airQualityHint;
     private TextView waqiState;
     private TextView airSummary;
-    private Button waqiClear;
+    private Button waqiEdit;
     private boolean airQualityWriting;
     private Button send;
     private Button review;
@@ -72,9 +72,8 @@ public final class WeatherActivity extends AppCompatActivity {
                 + "token 和你的 WAQI 账号绑定，WAQI 能把每次查询的大致位置和这个账号对应起来。"
                 + "附近 50 公里内暂无监测站，或站点数据超过 2 小时时，这一来源会跳过。");
         waqiState = screen.bodyText(air, "");
-        screen.outlined(air, "填写 WAQI token", this::editWaqiToken);
-        waqiClear = screen.textButton(air, "清除 WAQI token", this::clearWaqiToken);
-        screen.textButton(air, "申请 WAQI token", () -> openLink(WaqiAirQuality.TOKEN_PAGE));
+        // One button: applying for a token or clearing it lives in the dialog it opens.
+        waqiEdit = screen.outlined(air, "填写 WAQI token", this::editWaqiToken);
         screen.overline(air, "Open-Meteo 模式预报：更方便，覆盖更全");
         var lookup = screen.switchRow(air, "用 Open-Meteo 补空气质量",
                 "打开即可使用，匿名、免注册，任何地方都有数值。它是模型预报（全球约 45 公里网格），和身边的实测值可能有出入。");
@@ -141,7 +140,7 @@ public final class WeatherActivity extends AppCompatActivity {
         waqiState.setText(token == null ? "填写 token 后启用。"
                 : "已填写 token（尾号 " + token.substring(Math.max(0, token.length() - 4))
                         + "），优先使用附近监测站的实测值。");
-        waqiClear.setVisibility(token == null ? android.view.View.GONE : android.view.View.VISIBLE);
+        waqiEdit.setText(token == null ? "填写 WAQI token" : "更换或清除 token");
     }
 
     private void editWaqiToken() {
@@ -154,12 +153,18 @@ public final class WeatherActivity extends AppCompatActivity {
         var frame = new android.widget.FrameLayout(this);
         frame.setPadding(pad, 0, pad, 0);
         frame.addView(input);
-        new MaterialAlertDialogBuilder(this).setTitle("填写 WAQI token")
-                .setMessage("保存前会用这个 token 向 WAQI 查一次它的示例城市（上海），你的位置留在手机上。")
+        boolean saved = WeatherSnapshotProvider.waqiToken(this) != null;
+        var dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(saved ? "更换 WAQI token" : "填写 WAQI token")
+                .setMessage((saved ? "输入新的 token 后保存，或清除现在这个。"
+                        : "第一次使用时，点「申请 token」在 aqicn.org 免费申请，需要邮箱。")
+                        + "保存前会用这个 token 向 WAQI 查一次它的示例城市（上海），你的位置留在手机上。")
                 .setView(frame)
                 .setNegativeButton("取消", null)
-                .setPositiveButton("保存", (dialog, which) -> saveWaqiToken(input.getText().toString().trim()))
-                .show();
+                .setPositiveButton("保存", (shown, which) -> saveWaqiToken(input.getText().toString().trim()));
+        if (saved) dialog.setNeutralButton("清除 token", (shown, which) -> clearWaqiToken());
+        else dialog.setNeutralButton("申请 token", (shown, which) -> openLink(WaqiAirQuality.TOKEN_PAGE));
+        dialog.show();
     }
 
     private void saveWaqiToken(String token) {
