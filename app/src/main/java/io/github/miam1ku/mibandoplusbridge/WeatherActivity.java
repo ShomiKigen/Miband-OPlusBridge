@@ -55,8 +55,8 @@ public final class WeatherActivity extends AppCompatActivity {
         screen.filled(source, "获取当前位置天气", this::requestWeather);
         screen.textButton(source, "打开 OHealth", this::openHealth);
         LinearLayout air = screen.section("空气质量");
-        screen.caption(air, "OPPO 健康的天气没有中国大陆以外城市的空气质量。缺这一项时依次尝试：附近的 WAQI 监测站"
-                + "（填了 token 才用）→ Open-Meteo（打开开关才用）→ 都没有时手环显示 0（暂无）。"
+        screen.caption(air, "OPPO 健康的天气只带中国大陆城市的空气质量。其他城市依次尝试：附近的 WAQI 监测站"
+                + "（填了 token 时使用）→ Open-Meteo（开关打开时使用）→ 以上都缺时手环显示 0（暂无）。"
                 + "两者都只收到约 10 公里精度的位置。");
         waqiState = screen.bodyText(air, "");
         screen.outlined(air, "填写 WAQI token", this::editWaqiToken);
@@ -65,7 +65,7 @@ public final class WeatherActivity extends AppCompatActivity {
                 + "WAQI 能把每次查询的大致位置和这个账号对应起来。");
         screen.textButton(air, "申请 WAQI token", () -> openLink(WaqiAirQuality.TOKEN_PAGE));
         var lookup = screen.switchRow(air, "用 Open-Meteo 补空气质量",
-                "没有 WAQI token、附近没有监测站或站点数据过期时，用 Open-Meteo 的模式预报（美国标准 AQI），匿名、不用注册。");
+                "作为 WAQI 之后的备用：缺 token、附近无监测站或站点数据过期时，改用 Open-Meteo 的模式预报（美国标准 AQI），匿名、免注册。");
         lookup.setChecked(WeatherSnapshotProvider.airQualityLookup(this));
         lookup.setOnCheckedChangeListener((button, checked) -> {
             if (!airQualityWriting) applyAirQualityLookup(button, checked);
@@ -124,7 +124,7 @@ public final class WeatherActivity extends AppCompatActivity {
 
     private void refreshWaqiState() {
         String token = WeatherSnapshotProvider.waqiToken(this);
-        waqiState.setText(token == null ? "WAQI 监测站：未填写 token，不使用。"
+        waqiState.setText(token == null ? "WAQI 监测站：填写 token 后启用。"
                 : "WAQI 监测站：已填写 token（尾号 " + token.substring(Math.max(0, token.length() - 4))
                         + "），优先使用附近监测站的实测值。");
         waqiClear.setVisibility(token == null ? android.view.View.GONE : android.view.View.VISIBLE);
@@ -141,7 +141,7 @@ public final class WeatherActivity extends AppCompatActivity {
         frame.setPadding(pad, 0, pad, 0);
         frame.addView(input);
         new MaterialAlertDialogBuilder(this).setTitle("填写 WAQI token")
-                .setMessage("保存前会用这个 token 向 WAQI 查一次它的示例城市（上海），不带你的位置。")
+                .setMessage("保存前会用这个 token 向 WAQI 查一次它的示例城市（上海），你的位置留在手机上。")
                 .setView(frame)
                 .setNegativeButton("取消", null)
                 .setPositiveButton("保存", (dialog, which) -> saveWaqiToken(input.getText().toString().trim()))
@@ -150,7 +150,7 @@ public final class WeatherActivity extends AppCompatActivity {
 
     private void saveWaqiToken(String token) {
         if (!WaqiAirQuality.acceptableToken(token)) {
-            airQualityHint.setText("token 只能包含字母、数字和 . _ -，没有保存。");
+            airQualityHint.setText("token 只能包含字母、数字和 . _ -，改好后再保存。");
             return;
         }
         if (worker.isShutdown()) return;
@@ -162,9 +162,9 @@ public final class WeatherActivity extends AppCompatActivity {
             main.post(() -> {
                 if (isDestroyed()) return;
                 airQualityHint.setText(switch (check) {
-                    case REJECTED -> "WAQI 说这个 token 无效，没有保存。";
+                    case REJECTED -> "WAQI 认为这个 token 无效，换一个再保存。";
                     case ACCEPTED -> saved ? "token 已保存。点「获取当前位置天气」后生效。" : "token 保存中断，再保存一次即可。";
-                    case UNKNOWN -> saved ? "暂时连不上 WAQI，token 先保存了。手环一直没有监测站数据的话，检查一下 token。"
+                    case UNKNOWN -> saved ? "token 已先保存，等 WAQI 恢复后会自动使用。空气质量一直显示「暂无」的话，检查一下 token。"
                             : "token 保存中断，再保存一次即可。";
                 });
                 refreshWaqiState();
@@ -180,7 +180,7 @@ public final class WeatherActivity extends AppCompatActivity {
 
     private void openLink(String url) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
-        catch (RuntimeException unavailable) { airQualityHint.setText("没有可以打开网页的应用。"); }
+        catch (RuntimeException unavailable) { airQualityHint.setText("先装一个浏览器，再打开这个链接。"); }
     }
 
     private void openHealth() {
