@@ -333,7 +333,7 @@ public final class OwnershipController {
     }
 
     static String allowDndCommand() {
-        return "cmd notification allow_dnd io.github.miam1ku.mibandoplusbridge";
+        return "cmd notification allow_dnd " + BRIDGE;
     }
 
     static String allowHealthListenerCommand() {
